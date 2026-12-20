@@ -16,7 +16,8 @@ Built for **WeMakeDevs × AWS Winter Hacks 2026** (theme: winter and the festive
    (or shows an area list if location is off or you are far from Chennai).
 3. **Smoke map** tab → date `2026-01-14` (Bhogi 2026) → **Calculate**.
    This replays the real recorded wind of Bhogi morning and shows which areas' smoke drifts onto the runway.
-   Untick *Count pledges* to see the risk with no pledges; tick it again to see how pledges bring it down.
+   *Count pledges* on/off compares the risk with and without the real pledges made on the site
+   (pledges start at zero, so the two match until people in runway areas pledge).
 
 ---
 
@@ -38,7 +39,7 @@ Every January, on **Bhogi** (the first day of Pongal), Chennai households burn o
 |---|---|---|
 | 📷 | **AI item check** | Photo → Amazon Bedrock (vision model) names each item; **our own rule table** (not the model) decides burn risk and action. The model cannot call a tyre "safe". |
 | 🗣️ | **Tamil first** | Every answer in Tamil and English. |
-| 🤝 | **One-tap pledges** | One pledge per browser = one household. The browser finds the nearest area itself (haversine over `areas.json`, within 15 km); counts are live in DynamoDB. |
+| 🤝 | **One-tap pledges** | One pledge per browser = one household. The browser finds the nearest area itself (haversine over `areas.json`, within 15 km); counts are live in DynamoDB and shown against each area's *estimated households*. |
 | ✈️ | **Runway areas first** | Uses Bhogi-morning wind (Open-Meteo forecast, or archive for replay) to rank which areas' smoke is carried onto the runway — so pickups and awareness go there first. |
 | 🔒 | **Privacy** | Photos are sent to Bedrock and never stored; only an anonymous scan count is kept. For pledges, your location never leaves the browser: only the nearest area (and the street, if you type one) is stored. |
 
@@ -62,9 +63,18 @@ AWS services used: **Amplify Hosting, API Gateway, Lambda, Bedrock, DynamoDB, Cl
 
 ### Smoke risk index (how it works)
 
-For each area: `contribution = (1 − pledge share) × upwind alignment × calm-wind factor × humidity factor × size ÷ distance to runway`.
-*Upwind alignment* is how directly the wind blows from that area to the airport. The total is mapped to 0–100.
-It is a **relative awareness index, not an aviation forecast**. Area sizes (`target`) are demo assumptions in `areas.json`.
+For each area: `contribution = (1 − pledge share) × upwind alignment × calm-wind factor × humidity factor × estimated households ÷ distance to runway`.
+*Upwind alignment* is how directly the wind blows from that area to the airport. *Pledge share* = real pledges ÷ estimated households.
+The total is mapped to 0–100. It is a **relative awareness index, not an aviation forecast**.
+
+### What is real and what is an estimate
+
+| Real | Estimate / assumption |
+|---|---|
+| **Weather:** recorded Open-Meteo data for past dates (forecast for upcoming dates), 5–8 am IST at the airport | **Estimated households** per area (`target` in `areas.json`): our rough estimates, **not official counts** |
+| **Your location:** read live in your browser to pick the nearest area (never sent or stored) | Area centre points and the runway centre are approximate |
+| **Pledges:** every number is a real pledge made on the site; they start at zero, nothing is seeded | The smoke risk index formula and its weights are our own model |
+| **Scan:** a real Amazon Bedrock analysis of your photo. If the AI is not available, the page says so and shows no items | Flight and visibility figures above come from news reports |
 
 ## Run it yourself
 
@@ -96,12 +106,9 @@ Open http://localhost:8000: the page detects that `API_BASE` is still `REPLACE_M
 Optional: `MODEL_ID=<bedrock model or inference profile> python backend/local_server.py`, `--port 9000`.
 `LOCAL_MODE` is set only by `local_server.py`; the deployed Lambda keeps using DynamoDB.
 
-**Demo pledges:** the pledge numbers in the demo video are seeded demo data (`python backend/seed_demo.py`, records marked `"demo": true`, local store only; `--clear` removes them).
-
-If Bedrock refuses the call (for example, model access not yet enabled on a new account), the local
-server answers **Scan** with a fixed sample of three items, shown with a "Demo sample — your photo was NOT analysed"
-banner (`demo_sample: true` in the JSON). It is not counted as a scan. Turn it off with `DEMO_FALLBACK=0`.
-The deployed Lambda never uses this sample.
+If Bedrock refuses the call (for example, while a new AWS account is still being activated), **Scan** shows
+"AI scan is not available yet (AWS account activation pending). Please try again later." in Tamil and English,
+and no items. Nothing is made up.
 
 Bedrock model: set `ModelId` to any model or inference profile in your region that accepts images
 (default `apac.amazon.nova-lite-v1:0`). Enable it under **Bedrock → Model access** first.

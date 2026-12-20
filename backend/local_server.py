@@ -1,5 +1,5 @@
 """
-Pugai Illa Bhogi - local demo server (Python standard library only).
+Pugai Illa Bhogi - local server (Python standard library only).
 
 Serves frontend/index.html at / and passes /scan, /pledge, /areas, /smoke, /health
 to app.handler with the same event shape API Gateway HTTP API (payload v2.0) sends to Lambda.

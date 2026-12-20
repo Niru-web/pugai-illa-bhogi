@@ -159,7 +159,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
 async function api(path, opts){
   const r = await fetch(API_BASE + path, opts);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || r.statusText);
+  if (!r.ok){ const err = new Error(j.error || r.statusText); err.code = j.error_code; err.body = j; throw err; }
   return j;
 }
 
@@ -196,7 +196,16 @@ document.getElementById("scanBtn").onclick = async () => {
         <div class="muted">${T(it.why_ta, it.why_en)}</div>
         <div style="margin-top:6px">👉 ${T(it.action_ta, it.action_en)}</div>
       </div>`).join("") + `<button class="btn green" onclick="document.querySelector('[data-tab=pledge]').click()">${T("எங்கள் தெரு உறுதிமொழி எடுக்கும் →","Pledge for our street →")}</button></div>`;
-  }catch(e){ out.innerHTML = `<div class="card err">${e.message}</div>`; }
+  }catch(e){
+    const card = document.createElement("div");
+    card.className = "card err";
+    if (e.code === "ai_unavailable"){  // honest message, no sample items; data-ta/data-en keep it bilingual
+      card.dataset.ta = e.body.message_ta || "AI ஸ்கேன் இன்னும் கிடைக்கவில்லை (AWS கணக்கு செயல்படுத்தல் நிலுவையில் உள்ளது). பிறகு மீண்டும் முயலுங்கள்.";
+      card.dataset.en = e.body.message_en || "AI scan is not available yet (AWS account activation pending). Please try again later.";
+      card.textContent = card.dataset[lang];
+    } else card.textContent = e.message;
+    out.replaceChildren(card);
+  }
   finally{ btn.disabled = false; }
 };
 
@@ -206,8 +215,9 @@ function fillAreas(){
   const sel = document.getElementById("area"), cur = sel.value;
   sel.innerHTML = AREAS.map(a => `<option value="${a.id}">${T(a.name_ta, a.name_en)}</option>`).join("");
   if (cur) sel.value = cur;
-  document.getElementById("areaTable").innerHTML = AREAS.length ? `<table><tr><th>${T("பகுதி","Area")}</th><th>${T("வீடுகள்","Households")}</th><th>%</th></tr>` +
-    AREAS.slice().sort((a,b)=>b.pledged-a.pledged).map(a => `<tr><td>${T(a.name_ta,a.name_en)}</td><td>${a.pledged}</td><td>${Math.round(a.pledge_share*100)}%</td></tr>`).join("") + `</table>` : "";
+  document.getElementById("areaTable").innerHTML = AREAS.length ? `<table><tr><th>${T("பகுதி","Area")}</th><th>${T("உறுதிமொழி எடுத்த வீடுகள்","Pledged households")}</th><th>${T("மதிப்பிடப்பட்ட வீடுகள்*","Estimated households*")}</th><th>%</th></tr>` +
+    AREAS.slice().sort((a,b)=>b.pledged-a.pledged).map(a => `<tr><td>${T(a.name_ta,a.name_en)}</td><td>${a.pledged}</td><td>~${a.target}</td><td>${Math.round(a.pledge_share*100)}%</td></tr>`).join("") + `</table>` +
+    `<p class="muted">* ${T("மதிப்பிடப்பட்ட வீடுகள் = எங்கள் தோராயமான மதிப்பீடு, அதிகாரப்பூர்வ எண்ணிக்கை அல்ல. உறுதிமொழிகள் அனைத்தும் இந்தத் தளத்தில் எடுக்கப்பட்ட உண்மையானவை.","Estimated households = our rough estimate, not official counts. Every pledge shown is a real pledge made on this site.")}</p>` : "";
 }
 async function loadAreas(){ try{ AREAS = (await api("/areas")).areas; fillAreas(); }catch(e){ console.error(e); } }
 

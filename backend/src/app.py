@@ -21,6 +21,7 @@ import uuid
 from decimal import Decimal
 
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
 MODEL_ID = os.environ.get("MODEL_ID", "apac.amazon.nova-lite-v1:0")
@@ -35,9 +36,14 @@ LOCAL_DATA_FILE = os.environ.get(
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "local_data.json"),
 )
 _local_lock = threading.Lock()
-# In LOCAL_MODE only: if Bedrock refuses the call, /scan answers with a fixed, clearly labelled
-# sample (demo_sample: true) so the flow can still be shown. Set DEMO_FALLBACK=0 to turn it off.
-DEMO_FALLBACK = LOCAL_MODE and os.environ.get("DEMO_FALLBACK", "1").lower() not in ("0", "false", "no", "off")
+# OFF by default. If Bedrock refuses the call, /scan answers 503 "ai_unavailable" and shows no items.
+# Only with LOCAL_MODE and DEMO_FALLBACK=1 would it return a fixed, clearly labelled sample instead.
+DEMO_FALLBACK = LOCAL_MODE and os.environ.get("DEMO_FALLBACK", "0").lower() in ("1", "true", "yes", "on")
+
+AI_UNAVAILABLE = {
+    "en": "AI scan is not available yet (AWS account activation pending). Please try again later.",
+    "ta": "AI ஸ்கேன் இன்னும் கிடைக்கவில்லை (AWS கணக்கு செயல்படுத்தல் நிலுவையில் உள்ளது). பிறகு மீண்டும் முயலுங்கள்.",
+}
 
 # Chennai International Airport (approx. runway centre)
 AIRPORT = (12.9941, 80.1709)
@@ -176,7 +182,7 @@ Return ONLY valid JSON, no markdown, in this exact shape:
 If the photo does not show household items, return {"items":[],"is_bhogi_item_photo":false}."""
 
 
-# Fixed sample in the same shape the model returns. Used only by the LOCAL_MODE demo fallback;
+# Fixed sample in the same shape the model returns. Used only if LOCAL_MODE and DEMO_FALLBACK=1 (off by default);
 # it goes through the same rule table below, so risk and action are still decided by our rules.
 DEMO_SAMPLE = {
     "items": [
@@ -211,17 +217,17 @@ def scan(body):
     fmt = "png" if img_bytes[:4] == b"\x89PNG" else "jpeg"
 
     try:
-        data = _bedrock_scan(img_bytes, fmt)
-        demo_reason = None
-    except Exception as e:
-        if not DEMO_FALLBACK:
-            raise
-        print("bedrock error, using demo sample:", repr(e))
-        data, demo_reason = DEMO_SAMPLE, str(e)
-    return _scan_result(data, demo_reason)
+        text = _bedrock_converse(img_bytes, fmt)
+    except (ClientError, BotoCoreError) as e:  # Bedrock refused or unreachable (no access, no credentials, ...)
+        print("bedrock unavailable:", repr(e))
+        if DEMO_FALLBACK:
+            return _scan_result(DEMO_SAMPLE, str(e))
+        return resp(503, {"error": AI_UNAVAILABLE["en"], "error_code": "ai_unavailable",
+                          "message_en": AI_UNAVAILABLE["en"], "message_ta": AI_UNAVAILABLE["ta"]})
+    return _scan_result(extract_json(text))
 
 
-def _bedrock_scan(img_bytes, fmt):
+def _bedrock_converse(img_bytes, fmt):
     out = bedrock().converse(
         modelId=MODEL_ID,
         messages=[{
@@ -233,8 +239,7 @@ def _bedrock_scan(img_bytes, fmt):
         }],
         inferenceConfig={"maxTokens": 900, "temperature": 0.1},
     )
-    text = "".join(c.get("text", "") for c in out["output"]["message"]["content"])
-    return extract_json(text)
+    return "".join(c.get("text", "") for c in out["output"]["message"]["content"])
 
 
 def _scan_result(data, demo_reason=None):
