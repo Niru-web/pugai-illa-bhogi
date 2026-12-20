@@ -95,6 +95,11 @@ Open http://localhost:8000: the page detects that `API_BASE` is still `REPLACE_M
 Optional: `MODEL_ID=<bedrock model or inference profile> python backend/local_server.py`, `--port 9000`.
 `LOCAL_MODE` is set only by `local_server.py`; the deployed Lambda keeps using DynamoDB.
 
+If Bedrock refuses the call (for example, model access not yet enabled on a new account), the local
+server answers **Scan** with a fixed sample of three items, shown with a "Demo sample — your photo was NOT analysed"
+banner (`demo_sample: true` in the JSON). It is not counted as a scan. Turn it off with `DEMO_FALLBACK=0`.
+The deployed Lambda never uses this sample.
+
 Bedrock model: set `ModelId` to any model or inference profile in your region that accepts images
 (default `apac.amazon.nova-lite-v1:0`). Enable it under **Bedrock → Model access** first.
 

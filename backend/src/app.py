@@ -34,6 +34,9 @@ LOCAL_DATA_FILE = os.environ.get(
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "local_data.json"),
 )
 _local_lock = threading.Lock()
+# In LOCAL_MODE only: if Bedrock refuses the call, /scan answers with a fixed, clearly labelled
+# sample (demo_sample: true) so the flow can still be shown. Set DEMO_FALLBACK=0 to turn it off.
+DEMO_FALLBACK = LOCAL_MODE and os.environ.get("DEMO_FALLBACK", "1").lower() not in ("0", "false", "no", "off")
 
 # Chennai International Airport (approx. runway centre)
 AIRPORT = (12.9941, 80.1709)
@@ -172,6 +175,24 @@ Return ONLY valid JSON, no markdown, in this exact shape:
 If the photo does not show household items, return {"items":[],"is_bhogi_item_photo":false}."""
 
 
+# Fixed sample in the same shape the model returns. Used only by the LOCAL_MODE demo fallback;
+# it goes through the same rule table below, so risk and action are still decided by our rules.
+DEMO_SAMPLE = {
+    "items": [
+        {"name_en": "Old car tyre", "name_ta": "பழைய கார் டயர்", "category": "tyre_rubber",
+         "why_en": "Burning rubber gives thick black smoke full of toxic chemicals and soot.",
+         "why_ta": "ரப்பரை எரித்தால் நச்சு வேதிப்பொருட்களும் கரியும் நிறைந்த அடர்ந்த கரும்புகை வரும்."},
+        {"name_en": "Broken plastic chair", "name_ta": "உடைந்த பிளாஸ்டிக் நாற்காலி", "category": "plastic",
+         "why_en": "Burning plastic releases dioxins and fumes that harm lungs.",
+         "why_ta": "பிளாஸ்டிக்கை எரித்தால் நுரையீரலைப் பாதிக்கும் டையாக்சின் நச்சுப் புகை வரும்."},
+        {"name_en": "Old cotton saree", "name_ta": "பழைய பருத்திப் புடவை", "category": "cotton_cloth",
+         "why_en": "Cotton burns with less poison, but still adds smoke on a misty morning.",
+         "why_ta": "பருத்தி குறைவான நச்சுடன் எரியும், ஆனாலும் பனி காலையில் புகையைக் கூட்டும்."},
+    ],
+    "is_bhogi_item_photo": True,
+}
+
+
 def extract_json(text):
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
@@ -188,6 +209,18 @@ def scan(body):
         return resp(413, {"error": "Image too large, please send a smaller photo."})
     fmt = "png" if img_bytes[:4] == b"\x89PNG" else "jpeg"
 
+    try:
+        data = _bedrock_scan(img_bytes, fmt)
+        demo_reason = None
+    except Exception as e:
+        if not DEMO_FALLBACK:
+            raise
+        print("bedrock error, using demo sample:", repr(e))
+        data, demo_reason = DEMO_SAMPLE, str(e)
+    return _scan_result(data, demo_reason)
+
+
+def _bedrock_scan(img_bytes, fmt):
     out = bedrock().converse(
         modelId=MODEL_ID,
         messages=[{
@@ -200,8 +233,10 @@ def scan(body):
         inferenceConfig={"maxTokens": 900, "temperature": 0.1},
     )
     text = "".join(c.get("text", "") for c in out["output"]["message"]["content"])
-    data = extract_json(text)
+    return extract_json(text)
 
+
+def _scan_result(data, demo_reason=None):
     # Guardrail: burn risk and action come from OUR rules, not from the model.
     items = []
     for it in data.get("items", [])[:5]:
@@ -217,6 +252,13 @@ def scan(body):
             "action": action,
             "action_en": ACTION_TEXT[action]["en"],
             "action_ta": ACTION_TEXT[action]["ta"],
+        })
+
+    if demo_reason is not None:  # sample answer: label it, and don't count it as a real scan
+        return resp(200, {
+            "items": items, "is_bhogi_item_photo": True,
+            "demo_sample": True, "demo_reason": demo_reason,
+            "note": "Bedrock was not reachable, so this is a fixed demo sample, not an analysis of your photo.",
         })
 
     # Anonymous count only. The photo itself is never stored.

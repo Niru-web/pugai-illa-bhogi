@@ -185,7 +185,9 @@ document.getElementById("scanBtn").onclick = async () => {
   try{
     const j = await api("/scan", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({image_base64: imgData})});
     if (!j.items.length){ out.innerHTML = `<div class="card">${T("படத்தில் வீட்டுப் பொருட்கள் தெரியவில்லை. மீண்டும் முயலுங்கள்.","No household items found in this photo. Try another.")}</div>`; return; }
-    out.innerHTML = `<div class="card">` + j.items.map(it => `
+    const demo = j.demo_sample ? `<div class="item medium"><b>⚠️ ${T("மாதிரி முடிவு — உங்கள் படம் பகுப்பாய்வு செய்யப்படவில்லை","Demo sample — your photo was NOT analysed")}</b>
+        <div class="muted">${T("AI சேவை (Amazon Bedrock) இப்போது கிடைக்கவில்லை. இது ஒரு நிலையான மாதிரி மட்டுமே.","The AI service (Amazon Bedrock) is not available right now. This is a fixed sample.")}</div></div>` : "";
+    out.innerHTML = `<div class="card">` + demo + j.items.map(it => `
       <div class="item ${it.burn_risk}">
         <b>${T(it.name_ta || it.name_en, it.name_en)}</b><span class="pill ${it.burn_risk}">${T(...RISK[it.burn_risk])}</span>
         <div class="muted">${T(it.why_ta, it.why_en)}</div>
