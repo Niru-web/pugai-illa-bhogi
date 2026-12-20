@@ -4,6 +4,7 @@ Pugai Illa Bhogi - backend (single AWS Lambda behind an HTTP API).
 Routes
   POST /scan     photo of an old item -> what it is, how dangerous it is to burn, what to do instead
   POST /pledge   a household pledges "we will not burn" for an area
+                 {"area_id": "...", "street": "optional", "households": optional, default 1}
   GET  /areas    pledge counts per area
   GET  /smoke    Bhogi-morning smoke risk index for Chennai airport + "runway areas" ranking
                  ?date=YYYY-MM-DD  (past date = replay from weather archive, future = forecast)
@@ -282,7 +283,12 @@ def pledge(body):
     area_id = body.get("area_id")
     if area_id not in AREA_BY_ID:
         return resp(400, {"error": "unknown area"})
-    households = max(1, min(int(body.get("households", 1)), 200))
+    # Optional; the web page sends none (one pledge = one household). Older clients may still send it.
+    try:
+        households = int(body.get("households") or 1)
+    except (TypeError, ValueError):
+        households = 1
+    households = max(1, min(households, 200))
     street = str(body.get("street", ""))[:80]
     now = int(time.time())
     if LOCAL_MODE:

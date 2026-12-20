@@ -12,7 +12,8 @@ Built for **WeMakeDevs × AWS Winter Hacks 2026** (theme: winter and the festive
 
 1. Open the live link → **Scan** tab → upload a photo of an old tyre, plastic chair or clothes.
    You get each item, how dangerous it is to burn, and what to do instead — in **Tamil or English**.
-2. **Pledge** tab → pick an area → "Our street won't burn this Bhogi".
+2. **Pledge** tab → "Take the pledge" → allow location. The page finds your nearest area and pledges for it
+   (or shows an area list if location is off or you are far from Chennai).
 3. **Smoke map** tab → date `2026-01-14` (Bhogi 2026) → **Calculate**.
    This replays the real recorded wind of Bhogi morning and shows which areas' smoke drifts onto the runway.
    Untick *Count pledges* to see the risk with no pledges; tick it again to see how pledges bring it down.
@@ -37,9 +38,9 @@ Every January, on **Bhogi** (the first day of Pongal), Chennai households burn o
 |---|---|---|
 | 📷 | **AI item check** | Photo → Amazon Bedrock (vision model) names each item; **our own rule table** (not the model) decides burn risk and action. The model cannot call a tyre "safe". |
 | 🗣️ | **Tamil first** | Every answer in Tamil and English. |
-| 🤝 | **Street pledges** | Households pledge per area; counts are live in DynamoDB. |
+| 🤝 | **One-tap pledges** | One pledge per browser = one household. The browser finds the nearest area itself (haversine over `areas.json`, within 15 km); counts are live in DynamoDB. |
 | ✈️ | **Runway areas first** | Uses Bhogi-morning wind (Open-Meteo forecast, or archive for replay) to rank which areas' smoke is carried onto the runway — so pickups and awareness go there first. |
-| 🔒 | **Privacy** | Photos are sent to Bedrock and never stored. Only an anonymous scan count is kept. |
+| 🔒 | **Privacy** | Photos are sent to Bedrock and never stored; only an anonymous scan count is kept. For pledges, your location never leaves the browser: only the nearest area (and the street, if you type one) is stored. |
 
 It does **not** replace the Corporation's service — it points people to it (1913 / Namma Chennai).
 
@@ -111,6 +112,7 @@ Planning, research and parts of the code were done with help from **Claude (Anth
 
 - Area list is 16 localities around Chennai; next step is all GCC and Tambaram Corporation wards.
 - The smoke index ignores smoke from outside the listed areas and morning fog itself.
+- "One pledge per browser" is a soft limit (a `localStorage` flag), not identity checking: clearing site data allows another pledge.
 - Next: WhatsApp channel, and sharing the "runway areas" list with ward officers the day before Bhogi.
 - Built Chennai-first. The engine is city-agnostic: swap `areas.json` and the `AIRPORT` coordinates in `app.py` to run it for Hyderabad or Vijayawada (Bhogi), or other cities with bonfire festivals.
 

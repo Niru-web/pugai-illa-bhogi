@@ -85,13 +85,16 @@
   <section id="pledge">
     <div class="card">
       <h3 data-ta="எங்கள் தெரு இந்த போகிக்கு எரிக்காது" data-en="Our street won't burn this Bhogi"></h3>
-      <label data-ta="பகுதி" data-en="Area"></label>
-      <select id="area"></select>
-      <label data-ta="தெரு (விருப்பம்)" data-en="Street (optional)"></label>
+      <div id="areaFallback" hidden>
+        <label for="area" data-ta="உங்கள் பகுதியைத் தேர்ந்தெடுங்கள்" data-en="Choose your area"></label>
+        <select id="area"></select>
+      </div>
+      <label for="street" data-ta="தெரு (விருப்பம்)" data-en="Street (optional)"></label>
       <input type="text" id="street" maxlength="80">
-      <label data-ta="எத்தனை வீடுகள்?" data-en="How many households?"></label>
-      <input type="number" id="households" min="1" max="200" value="1">
+      <p class="muted" data-ta="📍 அருகிலுள்ள பகுதியைக் கண்டறிய உங்கள் இருப்பிடம் இந்த உலாவியில் மட்டுமே பயன்படுத்தப்படும். பகுதியின் பெயர் மட்டுமே சேமிக்கப்படும், உங்கள் இருப்பிடம் அல்ல."
+         data-en="📍 Your location is used only in this browser to find the nearest area. Only the area is stored, never your location."></p>
       <button class="btn green" id="pledgeBtn" data-ta="உறுதிமொழி எடு" data-en="Take the pledge"></button>
+      <p id="nearMsg"></p>
       <p id="pledgeMsg"></p>
     </div>
     <div class="card helpline">
@@ -208,17 +211,100 @@ function fillAreas(){
 }
 async function loadAreas(){ try{ AREAS = (await api("/areas")).areas; fillAreas(); }catch(e){ console.error(e); } }
 
-document.getElementById("pledgeBtn").onclick = async () => {
-  const msg = document.getElementById("pledgeMsg");
+// One pledge = one household. The browser finds the nearest area from its location;
+// only area_id (and the optional street) is sent, never the coordinates.
+const NEAR_MAX_KM = 15, PLEDGED_KEY = "pib_pledged_v1";
+const pledgeBtn = document.getElementById("pledgeBtn"), pledgeMsg = document.getElementById("pledgeMsg"),
+      nearMsg = document.getElementById("nearMsg"), areaFallback = document.getElementById("areaFallback");
+function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function storeSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+
+// Bilingual message; applyLang() re-translates it because it carries data-ta / data-en.
+function say(el, ta, en, cls){
+  el.textContent = "";
+  if (!ta) return;
+  const s = document.createElement("span");
+  s.dataset.ta = ta; s.dataset.en = en; s.textContent = lang === "ta" ? ta : en;
+  if (cls) s.className = cls;
+  el.appendChild(s);
+}
+
+function haversineKm(lat1, lon1, lat2, lon2){
+  const r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+  const h = Math.sin(dLat/2)**2 + Math.cos(lat1*r) * Math.cos(lat2*r) * Math.sin(dLon/2)**2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+function nearestArea(lat, lon){
+  let best = null;
+  for (const a of AREAS){
+    const km = haversineKm(lat, lon, a.lat, a.lon);
+    if (!best || km < best.km) best = {area: a, km};
+  }
+  return best;
+}
+function getPosition(){
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) return reject(new Error("unavailable"));
+    navigator.geolocation.getCurrentPosition(resolve, reject, {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000});
+  });
+}
+function showAreaFallback(ta, en){
+  areaFallback.hidden = false;
+  say(nearMsg, ta, en, "muted");
+}
+function markPledged(){
+  pledgeBtn.disabled = true;
+  say(pledgeMsg, "✅ நீங்கள் ஏற்கனவே உறுதிமொழி எடுத்துள்ளீர்கள். நன்றி!", "✅ You've already pledged. Thank you!");
+}
+
+async function submitPledge(area){
+  const j = await api("/pledge", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({
+    area_id: area.id, street: document.getElementById("street").value })});
+  storeSet(PLEDGED_KEY, area.id);
+  pledgeBtn.disabled = true;
+  say(pledgeMsg, `✅ நன்றி! ${area.name_ta} பகுதியில் இப்போது ${j.pledged} வீடுகள் உறுதிமொழி எடுத்துள்ளன.`,
+                 `✅ Thank you! ${j.pledged} households in ${area.name_en} have pledged.`);
+  loadAreas();
+}
+
+pledgeBtn.onclick = async () => {
+  if (storeGet(PLEDGED_KEY)) return markPledged();
+  pledgeBtn.disabled = true;
+  say(pledgeMsg, "");
   try{
-    const j = await api("/pledge", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({
-      area_id: document.getElementById("area").value,
-      street: document.getElementById("street").value,
-      households: +document.getElementById("households").value || 1 })});
-    msg.innerHTML = `✅ ${T("நன்றி! இந்தப் பகுதியில் இப்போது " + j.pledged + " வீடுகள் உறுதிமொழி எடுத்துள்ளன.","Thank you! " + j.pledged + " households in this area have pledged.")}`;
-    loadAreas();
-  }catch(e){ msg.innerHTML = `<span class="err">${e.message}</span>`; }
+    if (!AREAS.length) await loadAreas();
+    if (!AREAS.length) throw new Error(T("பகுதிகளை ஏற்ற முடியவில்லை. மீண்டும் முயலுங்கள்.", "Could not load the areas. Please try again."));
+
+    if (!areaFallback.hidden){  // fallback: the user picked the area by hand
+      const a = AREAS.find(x => x.id === document.getElementById("area").value);
+      if (!a) throw new Error(T("பகுதியைத் தேர்ந்தெடுங்கள்.", "Please choose an area."));
+      return await submitPledge(a);
+    }
+
+    say(nearMsg, "📍 உங்கள் இருப்பிடத்தைக் கண்டறிகிறோம்…", "📍 Finding your location…", "muted");
+    let near = null;
+    try{
+      const pos = await getPosition();
+      near = nearestArea(pos.coords.latitude, pos.coords.longitude);  // coordinates stay in this function
+    }catch(e){
+      pledgeBtn.disabled = false;
+      return showAreaFallback("📍 இருப்பிடம் கிடைக்கவில்லை. கீழே உங்கள் பகுதியைத் தேர்ந்தெடுத்து மீண்டும் அழுத்துங்கள்.",
+                              "📍 Location not available. Choose your area below and press the button again.");
+    }
+    if (!near || near.km > NEAR_MAX_KM){
+      pledgeBtn.disabled = false;
+      return showAreaFallback(`📍 நீங்கள் எங்கள் எல்லாப் பகுதிகளிலிருந்தும் ${NEAR_MAX_KM} கி.மீ.க்கு மேல் தொலைவில் உள்ளீர்கள். கீழே உங்கள் பகுதியைத் தேர்ந்தெடுத்து மீண்டும் அழுத்துங்கள்.`,
+                              `📍 You're more than ${NEAR_MAX_KM} km from every area we cover. Choose your area below and press the button again.`);
+    }
+    const km = near.km.toFixed(1);
+    say(nearMsg, `📍 அருகிலுள்ள பகுதி: ${near.area.name_ta} (${km} கி.மீ.)`, `📍 Nearest area: ${near.area.name_en} (${km} km)`);
+    await submitPledge(near.area);
+  }catch(e){
+    pledgeBtn.disabled = false;
+    say(pledgeMsg, e.message, e.message, "err");
+  }
 };
+if (storeGet(PLEDGED_KEY)) markPledged();
 
 // ---------- SMOKE MAP ----------
 const map = L.map("map").setView([12.99, 80.2], 11);
