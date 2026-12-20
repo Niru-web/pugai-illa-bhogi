@@ -119,7 +119,8 @@ Planning, research and parts of the code were done with help from **Claude (Anth
 
 ## Limits & next steps
 
-- Area list is 16 localities around Chennai; next step is all GCC and Tambaram Corporation wards.
+- Area list is 31 localities around Chennai, weighted towards the airport surroundings and south Chennai
+  (Pallavaram–Tambaram–Guduvanchery, OMR, Porur–Ambattur); next step is all GCC and Tambaram Corporation wards.
 - The smoke index ignores smoke from outside the listed areas and morning fog itself.
 - "One pledge per browser" is a soft limit (a `localStorage` flag), not identity checking: clearing site data allows another pledge.
 - Next: WhatsApp channel, and sharing the "runway areas" list with ward officers the day before Bhogi.

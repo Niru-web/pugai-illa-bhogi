@@ -14,5 +14,20 @@
   {"id": "mylapore", "name_en": "Mylapore", "name_ta": "மயிலாப்பூர்", "lat": 13.0339, "lon": 80.2619, "target": 600},
   {"id": "annanagar", "name_en": "Anna Nagar", "name_ta": "அண்ணா நகர்", "lat": 13.0850, "lon": 80.2101, "target": 700},
   {"id": "royapuram", "name_en": "Royapuram", "name_ta": "ராயபுரம்", "lat": 13.1137, "lon": 80.2954, "target": 600},
-  {"id": "kodungaiyur", "name_en": "Kodungaiyur", "name_ta": "கொடுங்கையூர்", "lat": 13.1376, "lon": 80.2478, "target": 600}
+  {"id": "kodungaiyur", "name_en": "Kodungaiyur", "name_ta": "கொடுங்கையூர்", "lat": 13.1376, "lon": 80.2478, "target": 600},
+  {"id": "guduvanchery", "name_en": "Guduvanchery", "name_ta": "கூடுவாஞ்சேரி", "lat": 12.8456, "lon": 80.0600, "target": 500},
+  {"id": "perungalathur", "name_en": "Perungalathur", "name_ta": "பெருங்களத்தூர்", "lat": 12.9050, "lon": 80.0960, "target": 500},
+  {"id": "vandalur", "name_en": "Vandalur", "name_ta": "வண்டலூர்", "lat": 12.8915, "lon": 80.0810, "target": 400},
+  {"id": "urapakkam", "name_en": "Urapakkam", "name_ta": "ஊரப்பாக்கம்", "lat": 12.8660, "lon": 80.0710, "target": 400},
+  {"id": "medavakkam", "name_en": "Medavakkam", "name_ta": "மேடவாக்கம்", "lat": 12.9170, "lon": 80.1920, "target": 600},
+  {"id": "selaiyur", "name_en": "Selaiyur", "name_ta": "சேலையூர்", "lat": 12.9180, "lon": 80.1370, "target": 500},
+  {"id": "pammal", "name_en": "Pammal", "name_ta": "பம்மல்", "lat": 12.9750, "lon": 80.1340, "target": 500},
+  {"id": "porur", "name_en": "Porur", "name_ta": "போரூர்", "lat": 13.0350, "lon": 80.1580, "target": 600},
+  {"id": "ramapuram", "name_en": "Ramapuram", "name_ta": "ராமாபுரம்", "lat": 13.0320, "lon": 80.1770, "target": 500},
+  {"id": "kundrathur", "name_en": "Kundrathur", "name_ta": "குன்றத்தூர்", "lat": 12.9970, "lon": 80.0970, "target": 400},
+  {"id": "madipakkam", "name_en": "Madipakkam", "name_ta": "மடிப்பாக்கம்", "lat": 12.9620, "lon": 80.1990, "target": 600},
+  {"id": "keelkattalai", "name_en": "Keelkattalai", "name_ta": "கீழ்க்கட்டளை", "lat": 12.9550, "lon": 80.1860, "target": 400},
+  {"id": "thoraipakkam", "name_en": "Thoraipakkam", "name_ta": "துரைப்பாக்கம்", "lat": 12.9400, "lon": 80.2360, "target": 500},
+  {"id": "sholinganallur", "name_en": "Sholinganallur", "name_ta": "சோழிங்கநல்லூர்", "lat": 12.9010, "lon": 80.2280, "target": 600},
+  {"id": "ambattur", "name_en": "Ambattur", "name_ta": "அம்பத்தூர்", "lat": 13.1140, "lon": 80.1550, "target": 700}
 ]
