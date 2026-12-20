@@ -2,16 +2,32 @@
 
 **Let go of the old on Bhogi — without setting Chennai's sky on fire.**
 
+## 🎥 Demo video: https://youtu.be/wjLVkPVw1D0
+
 Built for **WeMakeDevs × AWS Winter Hacks 2026** (theme: winter and the festive season).
 
-🌐 Live: `<your Amplify URL>` · 🎥 Demo: `<YouTube link>` · ☁️ Region: `ap-south-1 (Mumbai)`
+☁️ Target region: `ap-south-1 (Mumbai)`
+
+## Current status (submission)
+
+| Part | Status |
+|---|---|
+| App (Scan, Pledge, Smoke map, Tamil/English) | ✅ Working, runs in **local mode** (`python backend/local_server.py`) — shown in the demo video |
+| Areas | ✅ 31 Chennai localities (`backend/src/areas.json`) |
+| Pledge | ✅ Location-based: the browser picks your nearest area (within 15 km); a dropdown appears if location is off or you are far away. Only the area id (and an optional street) is stored |
+| Smoke map | ✅ Replays the **real recorded Bhogi 2026 weather** (14 Jan 2026, Open-Meteo archive) |
+| AWS deploy | ⏳ **SAM template is ready** (`backend/template.yaml`: API Gateway, Lambda, DynamoDB, Bedrock). Not deployed yet because my new AWS account's service activation is still pending (CloudFormation returns `OptInRequired`) |
+| AI scan | ⏳ Code calls Amazon Bedrock (Nova Lite) for real. Until Bedrock is enabled on the account, **Scan shows an honest "AI scan is not available yet" message** in Tamil and English — no fake items |
+
+No live URL yet; it will be added once the account is active and `sam deploy` + Amplify Hosting run.
 
 ---
 
 ## Judge this in 90 seconds
 
-1. Open the live link → **Scan** tab → upload a photo of an old tyre, plastic chair or clothes.
-   You get each item, how dangerous it is to burn, and what to do instead — in **Tamil or English**.
+1. Run it locally (see *Run locally* below) or watch the demo video → **Scan** tab → upload a photo of an old tyre, plastic chair or clothes.
+   Once Bedrock is active you get each item, how dangerous it is to burn, and what to do instead — in **Tamil or English**.
+   Until then the page honestly says the AI scan is not available yet.
 2. **Pledge** tab → "Take the pledge" → allow location. The page finds your nearest area and pledges for it
    (or shows an area list if location is off or you are far from Chennai).
 3. **Smoke map** tab → date `2026-01-14` (Bhogi 2026) → **Calculate**.
@@ -82,11 +98,12 @@ The total is mapped to 0–100. It is a **relative awareness index, not an aviat
 # 1. Backend (needs AWS SAM CLI + credentials for ap-south-1)
 cd backend
 sam build
-sam deploy --guided          # stack: pugai-illa-bhogi, region: ap-south-1, accept defaults
+sam deploy --stack-name pugai-illa-bhogi --region ap-south-1 \
+  --resolve-s3 --capabilities CAPABILITY_IAM --no-confirm-changeset
 # copy the ApiUrl output
 
 # 2. Frontend
-# put ApiUrl into frontend/index.html → const API_BASE = "..."
+# put ApiUrl into frontend/index.html → const API_BASE_DEPLOYED = "..."
 # Amplify console → Create app → Deploy without Git → upload a zip of the frontend/ folder
 ```
 
