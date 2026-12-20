@@ -12,6 +12,7 @@ import base64
 import json
 import math
 import os
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -24,6 +25,15 @@ REGION = os.environ.get("AWS_REGION", "ap-south-1")
 MODEL_ID = os.environ.get("MODEL_ID", "apac.amazon.nova-lite-v1:0")
 BEDROCK_REGION = os.environ.get("BEDROCK_REGION", REGION)
 TABLE_NAME = os.environ.get("TABLE_NAME", "PugaiIllaBhogi")
+
+# LOCAL_MODE=1: keep pledges and the scan counter in a local JSON file instead of DynamoDB.
+# Bedrock is still called for real. Used by local_server.py; the deployed Lambda never sets it.
+LOCAL_MODE = os.environ.get("LOCAL_MODE", "").lower() in ("1", "true", "yes", "on")
+LOCAL_DATA_FILE = os.environ.get(
+    "LOCAL_DATA_FILE",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "local_data.json"),
+)
+_local_lock = threading.Lock()
 
 # Chennai International Airport (approx. runway centre)
 AIRPORT = (12.9941, 80.1709)
@@ -48,6 +58,30 @@ def table():
     if _table is None:
         _table = boto3.resource("dynamodb").Table(TABLE_NAME)
     return _table
+
+
+# --------------------------------------------------------------------------- local store
+def _local_load():
+    try:
+        with open(LOCAL_DATA_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {"scans": 0, "area_pledged": {}, "pledges": []}
+
+
+def _local_save(data):
+    tmp = LOCAL_DATA_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, LOCAL_DATA_FILE)
+
+
+def _local_update(fn):
+    with _local_lock:
+        data = _local_load()
+        result = fn(data)
+        _local_save(data)
+        return result
 
 
 # --------------------------------------------------------------------------- helpers
@@ -187,11 +221,14 @@ def scan(body):
 
     # Anonymous count only. The photo itself is never stored.
     try:
-        table().update_item(
-            Key={"pk": "STATS", "sk": "SCANS"},
-            UpdateExpression="ADD scans :one",
-            ExpressionAttributeValues={":one": 1},
-        )
+        if LOCAL_MODE:
+            _local_update(lambda d: d.__setitem__("scans", d.get("scans", 0) + 1))
+        else:
+            table().update_item(
+                Key={"pk": "STATS", "sk": "SCANS"},
+                UpdateExpression="ADD scans :one",
+                ExpressionAttributeValues={":one": 1},
+            )
     except Exception as e:  # stats must never break the scan
         print("stats error", e)
 
@@ -206,6 +243,14 @@ def pledge(body):
     households = max(1, min(int(body.get("households", 1)), 200))
     street = str(body.get("street", ""))[:80]
     now = int(time.time())
+    if LOCAL_MODE:
+        def add(d):
+            d.setdefault("pledges", []).append(
+                {"area_id": area_id, "street": street, "households": households, "ts": now})
+            ap = d.setdefault("area_pledged", {})
+            ap[area_id] = ap.get(area_id, 0) + households
+            return ap[area_id]
+        return resp(200, {"ok": True, "area_id": area_id, "pledged": _local_update(add)})
     t = table()
     t.put_item(Item={
         "pk": f"PLEDGE#{area_id}",
@@ -224,6 +269,9 @@ def pledge(body):
 
 
 def pledge_counts():
+    if LOCAL_MODE:
+        with _local_lock:
+            return {k: int(v) for k, v in _local_load().get("area_pledged", {}).items()}
     keys = [{"pk": f"AREA#{a['id']}", "sk": "STATS"} for a in AREAS]
     got = {}
     res = boto3.resource("dynamodb").batch_get_item(RequestItems={TABLE_NAME: {"Keys": keys}})
@@ -338,7 +386,7 @@ def handler(event, context):
         if method == "GET" and path.endswith("/smoke"):
             return smoke(event.get("queryStringParameters"))
         if method == "GET" and path.endswith("/health"):
-            return resp(200, {"ok": True, "model": MODEL_ID})
+            return resp(200, {"ok": True, "model": MODEL_ID, "local_mode": LOCAL_MODE})
         return resp(404, {"error": "not found"})
     except Exception as e:
         print("ERROR", repr(e))

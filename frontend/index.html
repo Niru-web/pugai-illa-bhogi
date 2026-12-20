@@ -131,8 +131,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 // ====== SET THIS after `sam deploy` (ApiUrl output) ======
-const API_BASE = "https://REPLACE_ME.execute-api.ap-south-1.amazonaws.com";
+const API_BASE_DEPLOYED = "https://REPLACE_ME.execute-api.ap-south-1.amazonaws.com";
 // =========================================================
+// Not deployed yet? Fall back to the page's own server (backend/local_server.py).
+const API_BASE = API_BASE_DEPLOYED.includes("REPLACE_ME") ? window.location.origin : API_BASE_DEPLOYED;
 
 let lang = "ta";
 const T = (ta, en) => lang === "ta" ? ta : en;

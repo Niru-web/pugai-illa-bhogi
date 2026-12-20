@@ -79,6 +79,22 @@ sam deploy --guided          # stack: pugai-illa-bhogi, region: ap-south-1, acce
 # Amplify console → Create app → Deploy without Git → upload a zip of the frontend/ folder
 ```
 
+### Run locally (no Lambda / DynamoDB needed)
+
+The same `app.handler` runs on your machine behind a tiny standard-library server.
+Pledges and the scan counter go to `backend/local_data.json` (git-ignored) instead of DynamoDB;
+the weather comes from Open-Meteo and the photo check still calls **Amazon Bedrock for real**
+using your AWS CLI credentials (`aws login`, region `ap-south-1`).
+
+```bash
+pip install boto3 "botocore[crt]"   # botocore[crt] is needed for `aws login` credentials
+python backend/local_server.py      # → http://localhost:8000
+```
+
+Open http://localhost:8000: the page detects that `API_BASE` is still `REPLACE_ME` and talks to the local server.
+Optional: `MODEL_ID=<bedrock model or inference profile> python backend/local_server.py`, `--port 9000`.
+`LOCAL_MODE` is set only by `local_server.py`; the deployed Lambda keeps using DynamoDB.
+
 Bedrock model: set `ModelId` to any model or inference profile in your region that accepts images
 (default `apac.amazon.nova-lite-v1:0`). Enable it under **Bedrock → Model access** first.
 

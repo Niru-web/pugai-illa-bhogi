@@ -3,3 +3,5 @@ __pycache__/
 samconfig.toml
 *.zip
 .env
+backend/local_data.json
+backend/local_data.json.tmp
