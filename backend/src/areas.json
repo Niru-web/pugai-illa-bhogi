@@ -1,0 +1,18 @@
+[
+  {"id": "meenambakkam", "name_en": "Meenambakkam", "name_ta": "மீனம்பாக்கம்", "lat": 12.9869, "lon": 80.1760, "target": 400},
+  {"id": "tirusulam", "name_en": "Tirusulam", "name_ta": "திரிசூலம்", "lat": 12.9818, "lon": 80.1625, "target": 300},
+  {"id": "pallavaram", "name_en": "Pallavaram", "name_ta": "பல்லாவரம்", "lat": 12.9675, "lon": 80.1491, "target": 600},
+  {"id": "nanganallur", "name_en": "Nanganallur", "name_ta": "நங்கநல்லூர்", "lat": 12.9807, "lon": 80.1903, "target": 500},
+  {"id": "alandur", "name_en": "Alandur", "name_ta": "ஆலந்தூர்", "lat": 13.0033, "lon": 80.2055, "target": 500},
+  {"id": "chromepet", "name_en": "Chromepet", "name_ta": "குரோம்பேட்டை", "lat": 12.9516, "lon": 80.1462, "target": 600},
+  {"id": "guindy", "name_en": "Guindy", "name_ta": "கிண்டி", "lat": 13.0067, "lon": 80.2206, "target": 400},
+  {"id": "velachery", "name_en": "Velachery", "name_ta": "வேளச்சேரி", "lat": 12.9815, "lon": 80.2180, "target": 700},
+  {"id": "tambaram", "name_en": "Tambaram", "name_ta": "தாம்பரம்", "lat": 12.9249, "lon": 80.1000, "target": 700},
+  {"id": "perungudi", "name_en": "Perungudi", "name_ta": "பெருங்குடி", "lat": 12.9654, "lon": 80.2461, "target": 500},
+  {"id": "tnagar", "name_en": "T. Nagar", "name_ta": "தி.நகர்", "lat": 13.0418, "lon": 80.2341, "target": 700},
+  {"id": "adyar", "name_en": "Adyar", "name_ta": "அடையாறு", "lat": 13.0012, "lon": 80.2565, "target": 600},
+  {"id": "mylapore", "name_en": "Mylapore", "name_ta": "மயிலாப்பூர்", "lat": 13.0339, "lon": 80.2619, "target": 600},
+  {"id": "annanagar", "name_en": "Anna Nagar", "name_ta": "அண்ணா நகர்", "lat": 13.0850, "lon": 80.2101, "target": 700},
+  {"id": "royapuram", "name_en": "Royapuram", "name_ta": "ராயபுரம்", "lat": 13.1137, "lon": 80.2954, "target": 600},
+  {"id": "kodungaiyur", "name_en": "Kodungaiyur", "name_ta": "கொடுங்கையூர்", "lat": 13.1376, "lon": 80.2478, "target": 600}
+]

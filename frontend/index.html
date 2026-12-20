@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pugai Illa Bhogi | புகை இல்லா போகி</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{
+    --turmeric:#E8A317; --turmeric-soft:#FFF4D6; --cane:#2F6B3A; --cane-soft:#E6F2E6;
+    --ink:#1F1A14; --muted:#6B6257; --paper:#FFFBF2; --line:#EADFC8;
+    --high:#C0392B; --medium:#D4880F; --low:#2F6B3A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans Tamil","Noto Sans",system-ui,-apple-system,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
+  header{padding:20px 18px 12px;background:linear-gradient(180deg,var(--turmeric-soft),var(--paper));border-bottom:1px solid var(--line)}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  h1{margin:0;font-size:1.45rem;letter-spacing:.2px}
+  .tag{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+  .lang{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem;cursor:pointer}
+  nav{display:flex;gap:6px;padding:10px 12px;position:sticky;top:0;background:var(--paper);z-index:500;border-bottom:1px solid var(--line)}
+  nav button{flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:.9rem;cursor:pointer}
+  nav button.on{background:var(--cane);color:#fff;border-color:var(--cane)}
+  main{max-width:720px;margin:0 auto;padding:16px 14px 60px}
+  section{display:none} section.on{display:block}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .muted{color:var(--muted);font-size:.9rem}
+  .btn{display:inline-block;padding:12px 18px;border-radius:12px;border:none;background:var(--turmeric);color:#1F1A14;font-weight:700;font-size:1rem;cursor:pointer}
+  .btn.green{background:var(--cane);color:#fff}
+  .btn:disabled{opacity:.5;cursor:wait}
+  input[type=file]{display:none}
+  label.upload{display:block;text-align:center;border:2px dashed var(--turmeric);border-radius:14px;padding:28px 12px;background:var(--turmeric-soft);cursor:pointer;font-weight:600}
+  #preview{max-width:100%;border-radius:12px;margin-top:12px;display:none}
+  .item{border-left:6px solid var(--line);padding:10px 12px;margin:10px 0;background:#FCFAF5;border-radius:8px}
+  .item.high{border-color:var(--high)} .item.medium{border-color:var(--medium)} .item.low{border-color:var(--low)}
+  .pill{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;margin-left:6px;vertical-align:middle}
+  .pill.high{background:var(--high)} .pill.medium{background:var(--medium)} .pill.low{background:var(--low)}
+  select,input[type=text],input[type=number],input[type=date]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);font-size:1rem;margin:6px 0 12px;background:#fff}
+  #map{height:380px;border-radius:14px;border:1px solid var(--line)}
+  .gauge{display:flex;align-items:baseline;gap:10px}
+  .gauge b{font-size:2.6rem}
+  .lvl-high{color:var(--high)} .lvl-moderate{color:var(--medium)} .lvl-low{color:var(--low)}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .err{color:var(--high);font-weight:600}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
+  .helpline{background:var(--cane-soft);border-radius:10px;padding:10px 12px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1 data-ta="🔥 புகை இல்லா போகி" data-en="🔥 Pugai Illa Bhogi"></h1>
+      <p class="tag" data-ta="பழையன கழிதல் — நெருப்பில்லாமல். சென்னையின் வானத்தை எரிக்காமல்."
+         data-en="Let go of the old on Bhogi — without setting Chennai's sky on fire."></p>
+    </div>
+    <button class="lang" id="langBtn">English</button>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="scan" class="on" data-ta="📷 ஸ்கேன்" data-en="📷 Scan"></button>
+  <button data-tab="pledge" data-ta="🤝 உறுதிமொழி" data-en="🤝 Pledge"></button>
+  <button data-tab="smoke" data-ta="✈️ புகை வரைபடம்" data-en="✈️ Smoke map"></button>
+</nav>
+
+<main>
+  <!-- SCAN -->
+  <section id="scan" class="on">
+    <div class="card">
+      <p data-ta="போகிக்கு எரிக்க வைத்திருக்கும் பழைய பொருட்களை படம் எடுங்கள். எதை எரிக்கக்கூடாது, அதற்கு பதில் என்ன செய்யலாம் என்று சொல்கிறோம்."
+         data-en="Take a photo of the old things you plan to burn. We'll tell you what must never be burned, and what to do with it instead."></p>
+      <label class="upload" for="photo" data-ta="📸 படம் எடு / தேர்ந்தெடு" data-en="📸 Take / choose a photo"></label>
+      <input type="file" id="photo" accept="image/*" capture="environment">
+      <img id="preview" alt="">
+      <div style="margin-top:12px"><button class="btn" id="scanBtn" disabled data-ta="சரிபார்" data-en="Check it"></button></div>
+      <p class="muted" data-ta="உங்கள் படம் சேமிக்கப்படாது." data-en="Your photo is never stored."></p>
+    </div>
+    <div id="scanOut"></div>
+  </section>
+
+  <!-- PLEDGE -->
+  <section id="pledge">
+    <div class="card">
+      <h3 data-ta="எங்கள் தெரு இந்த போகிக்கு எரிக்காது" data-en="Our street won't burn this Bhogi"></h3>
+      <label data-ta="பகுதி" data-en="Area"></label>
+      <select id="area"></select>
+      <label data-ta="தெரு (விருப்பம்)" data-en="Street (optional)"></label>
+      <input type="text" id="street" maxlength="80">
+      <label data-ta="எத்தனை வீடுகள்?" data-en="How many households?"></label>
+      <input type="number" id="households" min="1" max="200" value="1">
+      <button class="btn green" id="pledgeBtn" data-ta="உறுதிமொழி எடு" data-en="Take the pledge"></button>
+      <p id="pledgeMsg"></p>
+    </div>
+    <div class="card helpline">
+      <span data-ta="பழைய பொருட்களை இலவசமாக எடுத்துச் செல்ல: 📞 1913 · நம்ம சென்னை செயலி · தூய்மைப் பணியாளர்களிடம் கொடுங்கள்."
+            data-en="Free pickup of old items: 📞 1913 · Namma Chennai app · or hand them to sanitation workers."></span>
+    </div>
+    <div class="card"><h3 data-ta="பகுதி வாரியான உறுதிமொழிகள்" data-en="Pledges by area"></h3><div id="areaTable"></div></div>
+  </section>
+
+  <!-- SMOKE -->
+  <section id="smoke">
+    <div class="card">
+      <div class="row">
+        <div style="flex:1;min-width:160px">
+          <label data-ta="போகி காலை (தேதி)" data-en="Bhogi morning (date)"></label>
+          <input type="date" id="date" value="2026-01-14">
+        </div>
+        <label class="row" style="gap:6px"><input type="checkbox" id="usePledges" checked>
+          <span data-ta="உறுதிமொழிகளைக் கணக்கில் எடு" data-en="Count pledges"></span></label>
+        <button class="btn" id="smokeBtn" data-ta="கணக்கிடு" data-en="Calculate"></button>
+      </div>
+      <p class="muted" data-ta="கடந்த தேதி = உண்மையான வானிலை மறுஒளிபரப்பு. வரும் தேதி = முன்னறிவிப்பு."
+         data-en="Past date = replay with real recorded weather. Upcoming date = forecast."></p>
+      <div id="gauge"></div>
+    </div>
+    <div id="map"></div>
+    <div class="card" style="margin-top:14px">
+      <h3 data-ta="✈️ ஓடுபாதை பகுதிகள் — முதலில் இங்கே எடுத்துச் செல்லுங்கள்" data-en="✈️ Runway areas — collect here first"></h3>
+      <div id="runway" class="muted" data-ta="கணக்கிடு அழுத்துங்கள்." data-en="Press Calculate."></div>
+    </div>
+  </section>
+</main>
+
+<footer data-ta="WeMakeDevs × AWS Winter Hacks 2026 · விழிப்புணர்வுக்கான மதிப்பீடு, விமான முன்னறிவிப்பு அல்ல. · வானிலை: Open-Meteo.com"
+        data-en="WeMakeDevs × AWS Winter Hacks 2026 · Awareness index, not an aviation forecast. · Weather: Open-Meteo.com"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ====== SET THIS after `sam deploy` (ApiUrl output) ======
+const API_BASE = "https://REPLACE_ME.execute-api.ap-south-1.amazonaws.com";
+// =========================================================
+
+let lang = "ta";
+const T = (ta, en) => lang === "ta" ? ta : en;
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-ta]").forEach(el => el.textContent = el.dataset[lang]);
+  document.getElementById("langBtn").textContent = lang === "ta" ? "English" : "தமிழ்";
+  fillAreas();
+}
+document.getElementById("langBtn").onclick = () => { lang = lang === "ta" ? "en" : "ta"; applyLang(); };
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === b.dataset.tab));
+  if (b.dataset.tab === "smoke") setTimeout(() => map.invalidateSize(), 50);
+  if (b.dataset.tab === "pledge") loadAreas();
+});
+
+async function api(path, opts){
+  const r = await fetch(API_BASE + path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ---------- SCAN ----------
+let imgData = null;
+document.getElementById("photo").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const max = 1024, s = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    imgData = c.toDataURL("image/jpeg", 0.82);
+    const p = document.getElementById("preview"); p.src = imgData; p.style.display = "block";
+    document.getElementById("scanBtn").disabled = false;
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+const RISK = {high:["எரிக்கவே கூடாது","Never burn"], medium:["எரிக்க வேண்டாம்","Avoid burning"], low:["குறைவான தீங்கு","Least harmful"]};
+document.getElementById("scanBtn").onclick = async () => {
+  const btn = document.getElementById("scanBtn"), out = document.getElementById("scanOut");
+  btn.disabled = true; out.innerHTML = `<div class="card muted">${T("பார்க்கிறோம்…","Looking…")}</div>`;
+  try{
+    const j = await api("/scan", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({image_base64: imgData})});
+    if (!j.items.length){ out.innerHTML = `<div class="card">${T("படத்தில் வீட்டுப் பொருட்கள் தெரியவில்லை. மீண்டும் முயலுங்கள்.","No household items found in this photo. Try another.")}</div>`; return; }
+    out.innerHTML = `<div class="card">` + j.items.map(it => `
+      <div class="item ${it.burn_risk}">
+        <b>${T(it.name_ta || it.name_en, it.name_en)}</b><span class="pill ${it.burn_risk}">${T(...RISK[it.burn_risk])}</span>
+        <div class="muted">${T(it.why_ta, it.why_en)}</div>
+        <div style="margin-top:6px">👉 ${T(it.action_ta, it.action_en)}</div>
+      </div>`).join("") + `<button class="btn green" onclick="document.querySelector('[data-tab=pledge]').click()">${T("எங்கள் தெரு உறுதிமொழி எடுக்கும் →","Pledge for our street →")}</button></div>`;
+  }catch(e){ out.innerHTML = `<div class="card err">${e.message}</div>`; }
+  finally{ btn.disabled = false; }
+};
+
+// ---------- AREAS / PLEDGE ----------
+let AREAS = [];
+function fillAreas(){
+  const sel = document.getElementById("area"), cur = sel.value;
+  sel.innerHTML = AREAS.map(a => `<option value="${a.id}">${T(a.name_ta, a.name_en)}</option>`).join("");
+  if (cur) sel.value = cur;
+  document.getElementById("areaTable").innerHTML = AREAS.length ? `<table><tr><th>${T("பகுதி","Area")}</th><th>${T("வீடுகள்","Households")}</th><th>%</th></tr>` +
+    AREAS.slice().sort((a,b)=>b.pledged-a.pledged).map(a => `<tr><td>${T(a.name_ta,a.name_en)}</td><td>${a.pledged}</td><td>${Math.round(a.pledge_share*100)}%</td></tr>`).join("") + `</table>` : "";
+}
+async function loadAreas(){ try{ AREAS = (await api("/areas")).areas; fillAreas(); }catch(e){ console.error(e); } }
+
+document.getElementById("pledgeBtn").onclick = async () => {
+  const msg = document.getElementById("pledgeMsg");
+  try{
+    const j = await api("/pledge", {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({
+      area_id: document.getElementById("area").value,
+      street: document.getElementById("street").value,
+      households: +document.getElementById("households").value || 1 })});
+    msg.innerHTML = `✅ ${T("நன்றி! இந்தப் பகுதியில் இப்போது " + j.pledged + " வீடுகள் உறுதிமொழி எடுத்துள்ளன.","Thank you! " + j.pledged + " households in this area have pledged.")}`;
+    loadAreas();
+  }catch(e){ msg.innerHTML = `<span class="err">${e.message}</span>`; }
+};
+
+// ---------- SMOKE MAP ----------
+const map = L.map("map").setView([12.99, 80.2], 11);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:18, attribution:"© OpenStreetMap"}).addTo(map);
+const airportIcon = L.divIcon({html:"✈️", className:"", iconSize:[24,24]});
+L.marker([12.9941, 80.1709], {icon: airportIcon}).addTo(map).bindPopup("Chennai Airport");
+const layer = L.layerGroup().addTo(map);
+let windLine = null;
+
+document.getElementById("smokeBtn").onclick = async () => {
+  const g = document.getElementById("gauge");
+  g.innerHTML = `<p class="muted">${T("கணக்கிடுகிறோம்…","Calculating…")}</p>`;
+  try{
+    const d = document.getElementById("date").value;
+    const pl = document.getElementById("usePledges").checked ? "on" : "off";
+    const j = await api(`/smoke?date=${d}&pledges=${pl}`);
+    const lvl = {high:["அதிகம்","High"],moderate:["நடுத்தரம்","Moderate"],low:["குறைவு","Low"]}[j.level];
+    g.innerHTML = `<div class="gauge"><b class="lvl-${j.level}">${j.risk_index}</b><span class="lvl-${j.level}" style="font-weight:700">/100 · ${T(...lvl)}</span></div>
+      <p class="muted">${T("விமான நிலையத்தில் போகி காலை புகை அபாயம்","Bhogi-morning smoke risk at the airport")} ·
+      ${T("காற்று","Wind")} ${j.weather.wind_speed_ms} m/s ${T("திசையிலிருந்து","from")} ${j.weather.wind_from_deg}° · ${T("ஈரப்பதம்","Humidity")} ${j.weather.humidity_pct}% ·
+      ${j.weather.source.includes("archive") ? T("உண்மையான பதிவு","recorded") : T("முன்னறிவிப்பு","forecast")}</p>`;
+    layer.clearLayers();
+    const maxC = Math.max(...j.areas.map(a => a.contribution), 0.0001);
+    j.areas.forEach(a => {
+      const r = 400 + 1600 * (a.contribution / maxC);
+      const col = a.contribution / maxC > .6 ? "#C0392B" : a.contribution / maxC > .25 ? "#D4880F" : "#2F6B3A";
+      L.circle([a.lat, a.lon], {radius:r, color:col, fillColor:col, fillOpacity:.35, weight:1}).addTo(layer)
+        .bindPopup(`<b>${T(a.name_ta,a.name_en)}</b><br>${T("அபாயப் பங்கு","Share of risk")}: ${a.share_of_risk_pct}%<br>${T("உறுதிமொழி","Pledged")}: ${Math.round(a.pledge_share*100)}%<br>${a.distance_km} km`);
+    });
+    // wind arrow drawn towards where the wind blows
+    const to = (j.weather.wind_from_deg + 180) * Math.PI / 180, c = [12.9941, 80.1709], len = 0.06;
+    windLine && map.removeLayer(windLine);
+    windLine = L.polyline([[c[0] - len*Math.cos(to), c[1] - len*Math.sin(to)], c], {color:"#1F1A14", dashArray:"6 6", weight:2}).addTo(map);
+    document.getElementById("runway").innerHTML = j.runway_areas.length ? `<table><tr><th>#</th><th>${T("பகுதி","Area")}</th><th>${T("அபாயப் பங்கு","Share of risk")}</th><th>${T("தூரம்","Distance")}</th></tr>` +
+      j.runway_areas.map((a,i) => `<tr><td>${i+1}</td><td>${T(a.name_ta,a.name_en)}</td><td>${a.share_of_risk_pct}%</td><td>${a.distance_km} km</td></tr>`).join("") + `</table>` :
+      T("இந்தக் காற்றில் எந்தப் பகுதியின் புகையும் விமான நிலையத்தை நோக்கி வராது.","With this wind, no area's smoke blows towards the airport.");
+  }catch(e){ g.innerHTML = `<p class="err">${e.message}</p>`; }
+};
+
+applyLang();
+loadAreas();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Pugai Illa Bhogi - AI for a smoke-free Bhogi in Chennai (WeMakeDevs x AWS Winter Hacks 2026)
+
+Parameters:
+  ModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Bedrock model or inference profile ID that accepts images (check Bedrock console in ap-south-1)
+
+Resources:
+  PugaiTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
+  PugaiApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+
+  PugaiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.handler
+      Runtime: python3.12
+      Architectures: [arm64]
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref PugaiTable
+          MODEL_ID: !Ref ModelId
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PugaiTable
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:Converse]
+              Resource: "*"
+      Events:
+        Scan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref PugaiApi, Path: /scan, Method: POST }
+        Pledge:
+          Type: HttpApi
+          Properties: { ApiId: !Ref PugaiApi, Path: /pledge, Method: POST }
+        Areas:
+          Type: HttpApi
+          Properties: { ApiId: !Ref PugaiApi, Path: /areas, Method: GET }
+        Smoke:
+          Type: HttpApi
+          Properties: { ApiId: !Ref PugaiApi, Path: /smoke, Method: GET }
+        Health:
+          Type: HttpApi
+          Properties: { ApiId: !Ref PugaiApi, Path: /health, Method: GET }
+
+Outputs:
+  ApiUrl:
+    Description: Paste this into frontend/index.html as API_BASE
+    Value: !Sub "https://${PugaiApi}.execute-api.${AWS::Region}.amazonaws.com"
